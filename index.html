@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Parohia Digitală GG</title>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/25/25649.png" type="image/png">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/25/25649.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#5b3e2e">
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial;background:#f5f0eb;color:#2c1f14;--b:#5b3e2e;--g:#b8963e}
+    .screen{display:none;padding:16px 16px 90px;min-height:100vh}.screen.active{display:block}
+    .header{background:var(--b);color:#fff;padding:14px;text-align:center;font-size:18px;font-weight:bold;position:sticky;top:0;z-index:10;border-radius:0 0 16px 16px}
+    .card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+    .btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;margin:8px 0;text-align:center}
+    .btn-primary{background:var(--b);color:#fff}.btn-gold{background:var(--g);color:#fff}
+    .btn-outline{background:#fff;border:2px solid var(--b);color:var(--b)}
+    .btn-sm{display:inline-block;width:auto;padding:8px 16px;font-size:13px;margin:4px}
+    .btn-e{background:#0275d8;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin:2px}
+    .btn-v{background:#17a2b8;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin:2px}
+    .btn-d{background:#dc3545;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin:2px}
+    .btn-imp{background:#28a745;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin:2px}
+    .input{width:100%;padding:12px;border:1.5px solid #ddd;border-radius:10px;font-size:15px;margin:6px 0;background:#faf7f2}
+    .label{font-size:13px;font-weight:600;color:#5b3e2e;margin-top:8px;display:block}
+    .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:80px}
+    .badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+    .badge-a{background:#d4edda;color:#155724}.badge-p{background:#f8d7da;color:#721c24}
+    .badge-dec{background:#333;color:#fff}
+    .nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 2px;box-shadow:0 -2px 10px rgba(0,0,0,.1);z-index:20}
+    .nav-btn{background:none;border:none;font-size:10px;color:#888;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px;min-width:50px}
+    .nav-btn.active{color:var(--b);font-weight:bold}.nav-icon{font-size:22px}
+    .lang-switch{position:absolute;top:14px;right:16px;display:flex;gap:6px;z-index:11}
+    .lang-switch button{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);padding:4px 10px;border-radius:14px;font-size:12px;cursor:pointer}
+    .lang-switch button.al{background:#fff;color:var(--b);font-weight:bold}
+    .login-card{max-width:380px;margin:40px auto}.report-stat{text-align:center;padding:16px}
+    .report-stat .num{font-size:36px;font-weight:bold;color:var(--b)}h3{color:var(--b);margin:12px 0 6px}
+    .icons span{font-size:18px;margin-left:4px}
+    .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:100;display:flex;align-items:center;justify-content:center}
+    .modal-content{background:#fff;border-radius:16px;padding:20px;max-width:90%;max-height:80%;overflow-y:auto;width:380px}
+    .modal-close{float:right;font-size:24px;cursor:pointer;color:#888}
+    .search-box{margin-bottom:8px}
+    .bday-card{padding:10px;margin:4px 0;border-radius:8px}
+    .bday-today{background:#fff9e6;border-left:4px solid #ffc107}
+    .bday-soon{background:#f0f8ff;border-left:4px solid #17a2b8}
+    .membru-mini{padding:6px 8px;margin:2px 0;background:#f9f9f9;border-radius:6px;font-size:13px}
+    .fam-suggestions{background:#fff;border:1px solid #ddd;border-radius:8px;max-height:150px;overflow-y:auto;margin-top:-4px;margin-bottom:8px;display:none;position:relative;z-index:10}
+    .fam-suggestion{padding:10px;border-bottom:1px solid #eee;cursor:pointer;font-size:14px}
+    .fam-suggestion:hover{background:#f0f8ff}
+    .fam-suggestion small{color:#888;display:block}
+    .section-title{font-weight:bold;color:var(--b);margin:12px 0 6px;font-size:15px;border-bottom:1px solid #eee;padding-bottom:4px}
+    .status-group{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+    .status-opt{flex:1;min-width:45%;padding:6px;border:1px solid #ddd;border-radius:6px;font-size:12px;text-align:center;cursor:pointer;background:#faf7f2}
+    .status-opt.selected{background:var(--b);color:#fff;border-color:var(--b)}
+    .report-table{width:100%;font-size:12px;border-collapse:collapse;margin-top:8px}
+    .report-table td,.report-table th{padding:4px 6px;border-bottom:1px solid #eee;text-align:left}
+    .report-table th{color:var(--b)}
+    .add-top{margin-bottom:10px}
+    .imp-item{display:flex;justify-content:space-between;align-items:center;padding:8px;background:#f0fff0;border-radius:8px;margin:4px 0}
+    .imp-del{background:#dc3545;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:11px}
+    .form-container{margin-bottom:10px}
+    .month-selector{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+    .month-selector select{padding:10px;border-radius:8px;border:1px solid #ddd;font-size:14px;flex:1;min-width:120px}
+    .report-block{border:1px solid #eee;border-radius:8px;padding:10px;margin:6px 0}
+    .report-block h4{margin-bottom:6px;color:var(--b)}
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="ls" class="screen active"><div class="login-card card">
+<h2 style="text-align:center">Autentificare</h2>
+<label class="label">Utilizator</label><input class="input" id="lgi" placeholder="admin">
+<label class="label">Parolă</label><input class="input" type="password" id="lgp" placeholder="••••••">
+<button class="btn btn-primary" onclick="dl()">Intră</button>
+<p id="le" style="color:red;text-align:center;display:none;margin-top:8px">Date incorecte</p>
+<p style="text-align:center;margin-top:10px;font-size:12px;color:#888">admin / 1234</p>
+<div style="text-align:center;margin-top:12px">
+<button class="btn-sm btn-outline al" id="br" onclick="sl('ro')">RO</button>
+<button class="btn-sm btn-outline" id="bu" onclick="sl('ru')">RU</button></div></div></div>
+
+<!-- MAIN APP -->
+<div id="ma" class="screen"><div class="header">
+<span>Parohia Digitală GG</span>
+<div class="lang-switch"><button class="al" id="br2" onclick="sl('ro')">RO</button>
+<button id="bu2" onclick="sl('ru')">RU</button></div></div>
+
+<!-- HOME -->
+<div id="th" class="tab-content"><div class="card"><h3>Bun venit!</h3><p>Gestionează simplu parohia.</p></div>
+<div class="row"><div class="card report-stat"><div class="num" id="sf">0</div><small>Familii</small></div>
+<div class="card report-stat"><div class="num" id="sm">0</div><small>Membri</small></div></div>
+<div class="row"><div class="card report-stat"><span style="font-size:28px">✝️</span><div class="num" id="sb">0</div><small>Botezați</small></div>
+<div class="card report-stat"><span style="font-size:28px">💒</span><div class="num" id="sc">0</div><small>Cununați</small></div>
+<div class="card report-stat"><span style="font-size:28px">💍</span><div class="num" id="sbr">0</div><small>Căsătoriți</small></div></div>
+<div class="row"><div class="card report-stat"><span style="font-size:28px">🕯️</span><div class="num" id="sdec">0</div><small>Decedați</small></div>
+<div class="card report-stat"><span style="font-size:28px">🍞</span><div class="num" id="simp">0</div><small>Împărtășanii</small></div></div>
+<div class="card" id="birthdayBlock" style="display:none"><h4>🎂 Zile de naștere (7 zile)</h4><div id="bdayList"></div></div>
+<div class="card"><h4>Acțiuni rapide</h4>
+<button class="btn btn-gold btn-sm" onclick="st('familii')">➕ Familie</button>
+<button class="btn btn-gold btn-sm" onclick="st('membri')">➕ Membru</button>
+<button class="btn btn-gold btn-sm" onclick="st('donatii')">➕ Donație</button></div>
+<button class="btn btn-outline btn-sm" onclick="dlo()">🚪 Deconectare</button></div>
+
+<!-- FAMILII -->
+<div id="tf" class="tab-content" style="display:none"><h3>Familii</h3>
+<button class="btn btn-primary btn-sm add-top" onclick="saf()">➕ Adaugă familie</button>
+<div id="aff" style="display:none" class="card form-container"><input type="hidden" id="fi">
+<input class="input" id="fn" placeholder="Nume familie"><input class="input" id="fa" placeholder="Adresă">
+<input class="input" id="fl" placeholder="Localitate"><input class="input" id="fp" placeholder="Telefon">
+<input class="input" id="fe" placeholder="Email"><textarea class="input" id="fo" placeholder="Observații" rows="2"></textarea>
+<button class="btn btn-gold btn-sm" onclick="svf()">Salvează</button>
+<button class="btn btn-outline btn-sm" onclick="document.getElementById('aff').style.display='none'">Anulează</button></div>
+<input class="input search-box" id="searchFamilii" placeholder="🔍 Caută familie..." oninput="rff()">
+<div id="lf"></div></div>
+
+<!-- MEMBRI -->
+<div id="tm" class="tab-content" style="display:none"><h3>Membri</h3>
+<button class="btn btn-primary btn-sm add-top" onclick="sam()">➕ Adaugă membru</button>
+<div id="afm" style="display:none" class="card form-container"><input type="hidden" id="mi">
+<label class="label">Familie</label><input class="input" id="mf" placeholder="Scrie numele familiei..." oninput="suggestFam()" autocomplete="off">
+<div class="fam-suggestions" id="famSuggestions"></div>
+<input class="input" id="mn" placeholder="Nume"><input class="input" id="mp" placeholder="Prenume">
+<label class="label">Data nașterii</label><input class="input" type="date" id="md">
+<select class="input" id="ms"><option value="M">M</option><option value="F">F</option></select>
+<select class="input" id="mg"><option value="soț">Soț</option><option value="soție">Soție</option><option value="fiu">Fiu</option><option value="fiică">Fiică</option><option value="frate">Frate</option><option value="soră">Soră</option><option value="tată">Tată</option><option value="mamă">Mamă</option><option value="altul">Altul</option></select>
+<input class="input" id="moc" placeholder="Ocupația">
+<input class="input" id="mtel" placeholder="Telefon">
+<label class="label">Statut locuire</label>
+<div class="status-group" id="statusGroup">
+  <div class="status-opt selected" onclick="selectStatus('acasă',this)">Acasă</div>
+  <div class="status-opt" onclick="selectStatus('plecat_țară',this)">Plecat în țară</div>
+  <div class="status-opt" onclick="selectStatus('plecat_străinătate',this)">Plecat peste hotare</div>
+  <div class="status-opt" onclick="selectStatus('mutat',this)">Mutat cu traiul</div>
+</div>
+<input class="input" id="mlc" placeholder="Localitate curentă">
+<div class="section-title">Stare spirituală</div>
+<label class="label">Botezat</label><select class="input" id="mbot"><option value="nu">Nu</option><option value="da">Da</option></select>
+<label class="label">Cununat</label><select class="input" id="mcun"><option value="nu">Nu</option><option value="da">Da</option></select>
+<label class="label">Căsătorit</label><select class="input" id="mcas"><option value="nu">Nu</option><option value="da">Da</option></select>
+<label class="label">Decedat</label><select class="input" id="mdec" onchange="tdd()"><option value="nu">Nu</option><option value="da">Da</option></select>
+<div id="ddd" style="display:none"><label class="label">Data decesului</label><input class="input" type="date" id="mdd"></div>
+<div class="section-title">Împărtășanie</div>
+<label class="label">Data împărtășaniei</label><input class="input" type="date" id="mimp">
+<button class="btn btn-gold btn-sm" onclick="svm()">Salvează</button>
+<button class="btn btn-outline btn-sm" onclick="document.getElementById('afm').style.display='none'">Anulează</button></div>
+<input class="input search-box" id="searchMembri" placeholder="🔍 Caută membru..." oninput="rme()">
+<div id="lm"></div></div>
+
+<!-- EVENIMENTE -->
+<div id="te" class="tab-content" style="display:none"><h3>Evenimente</h3>
+<button class="btn btn-primary btn-sm add-top" onclick="sae()">➕ Adaugă eveniment</button>
+<div id="afe" style="display:none" class="card form-container"><input type="hidden" id="ei">
+<select class="input" id="etip"><option value="Botez">Botez</option><option value="Cununie">Cununie</option><option value="Înmormântare">Înmormântare</option><option value="Liturghie">Liturghie</option><option value="Altul">Altul</option></select>
+<input class="input" type="date" id="ed"><input class="input" id="epers" placeholder="Nume persoană">
+<textarea class="input" id="ede" placeholder="Detalii" rows="2"></textarea>
+<button class="btn btn-gold btn-sm" onclick="sve()">Salvează</button>
+<button class="btn btn-outline btn-sm" onclick="document.getElementById('afe').style.display='none'">Anulează</button></div>
+<div id="le"></div></div>
+
+<!-- DONAȚII -->
+<div id="td" class="tab-content" style="display:none"><h3>Donații</h3>
+<button class="btn btn-primary btn-sm add-top" onclick="sad()">➕ Adaugă donație</button>
+<div id="afd" style="display:none" class="card form-container"><input type="hidden" id="di">
+<input class="input" id="df" placeholder="Nume donator"><input class="input" type="number" id="ds" placeholder="Suma">
+<input class="input" type="date" id="dd"><select class="input" id="dtip"><option>bani</option><option>produse</option></select>
+<button class="btn btn-gold btn-sm" onclick="svd()">Salvează</button>
+<button class="btn btn-outline btn-sm" onclick="document.getElementById('afd').style.display='none'">Anulează</button></div>
+<div id="ld"></div></div>
+
+<!-- RAPOARTE -->
+<div id="tr" class="tab-content" style="display:none"><h3>Rapoarte</h3>
+
+<!-- КАЛЕНДАРЬ - ВЫБОР МЕСЯЦА -->
+<div class="card">
+  <h4>📅 Raport lunar</h4>
+  <div class="month-selector">
+    <select id="selMonth" onchange="showMonthReport()">
+      <option value="0">Ianuarie</option><option value="1">Februarie</option><option value="2">Martie</option>
+      <option value="3">Aprilie</option><option value="4">Mai</option><option value="5">Iunie</option>
+      <option value="6">Iulie</option><option value="7">August</option><option value="8">Septembrie</option>
+      <option value="9">Octombrie</option><option value="10">Noiembrie</option><option value="11">Decembrie</option>
+    </select>
+    <select id="selYear" onchange="showMonthReport()"></select>
+    <button class="btn btn-gold btn-sm" onclick="showMonthReport()" style="width:auto;flex:0">Afișează</button>
+  </div>
+</div>
+
+<!-- ОТЧЁТ ЗА МЕСЯЦ -->
+<div class="card" id="monthReportCard" style="display:none">
+  <h4 id="monthReportTitle">Raport pentru luna selectată</h4>
+  <div class="report-block">
+    <h4>📅 Evenimente</h4>
+    <p>Total: <strong id="mrEv">0</strong></p>
+    <div id="mrEvList"></div>
+  </div>
+  <div class="report-block">
+    <h4>🍞 Împărtășanii</h4>
+    <p>Total: <strong id="mrImp">0</strong></p>
+    <div id="mrImpList"></div>
+  </div>
+  <div class="report-block">
+    <h4>💰 Donații</h4>
+    <p>Total: <strong id="mrDon">0</strong> lei</p>
+    <div id="mrDonList"></div>
+  </div>
+</div>
+
+<div class="card"><h4>Membri pe categorii de vârstă</h4><div id="rv"></div></div>
+<div class="card"><h4>Evenimente pe luni</h4><div id="revLuni"></div></div>
+<div class="card"><h4>Împărtășanii pe luni</h4><div id="rimpLuni"></div></div>
+<div class="card"><h4>Donații pe luni</h4><div id="rdonLuni"></div></div>
+<div class="card"><h4>Statut locuire</h4><div id="rstatus"></div></div>
+<div class="card"><h4>Familii cu 3+ copii</h4><div id="rfamMari"></div></div>
+<div class="card"><h4>Statistici membri</h4>
+<p>✝️ Botezați: <strong id="rpb">0</strong> | 💒 Cununați: <strong id="rpc">0</strong> | 💍 Căsătoriți: <strong id="rcas">0</strong> | 🕯️ Decedați: <strong id="rdec">0</strong></p>
+<p>Activi: <strong id="rac">0</strong> | Plecați: <strong id="raw">0</strong></p>
+<p>Donații totale: <strong id="rdt">0</strong> lei</p></div></div>
+
+<!-- MODAL -->
+<div id="modalView" class="modal" style="display:none" onclick="closeModal()"><div class="modal-content" onclick="event.stopPropagation()"><span class="modal-close" onclick="closeModal()">✕</span><h3 id="modalTitle"></h3><div id="modalBody"></div></div></div>
+
+<!-- NAV -->
+<div class="nav">
+<button class="nav-btn active" onclick="st('home')"><span class="nav-icon">🏠</span>Acasă</button>
+<button class="nav-btn" onclick="st('familii')"><span class="nav-icon">👨‍👩‍👧‍👦</span>Familii</button>
+<button class="nav-btn" onclick="st('membri')"><span class="nav-icon">👤</span>Membri</button>
+<button class="nav-btn" onclick="st('evenimente')"><span class="nav-icon">📅</span>Evenimente</button>
+<button class="nav-btn" onclick="st('donatii')"><span class="nav-icon">💰</span>Donații</button>
+<button class="nav-btn" onclick="st('rapoarte')"><span class="nav-icon">📊</span>Rapoarte</button>
+</div></div>
+
+<script>
+var L='ro';var fc=[],mc=[],ec=[],dc=[],ic=[];var selStatus='acasă';
+firebase.initializeApp({apiKey:"AIzaSyDQqz8dkqSA9v60MTyXYUOjU7tZZROF6wg",authDomain:"parohia-bec42.firebaseapp.com",projectId:"parohia-bec42",storageBucket:"parohia-bec42.firebasestorage.app",messagingSenderId:"526319264632",appId:"1:526319264632:web:a08316538c1372145dde8d"});
+var db=firebase.firestore();
+
+function tdd(){document.getElementById('ddd').style.display=document.getElementById('mdec').value==='da'?'block':'none';}
+function closeModal(){document.getElementById('modalView').style.display='none';}
+function ga(d){if(!d)return'';var t=new Date(),b=new Date(d);var a=t.getFullYear()-b.getFullYear();var m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a;}
+function selectStatus(v,el){selStatus=v;document.querySelectorAll('#statusGroup .status-opt').forEach(function(e){e.classList.remove('selected');});el.classList.add('selected');}
+
+function suggestFam(){
+  var input=document.getElementById('mf').value.toLowerCase().trim();
+  var sugDiv=document.getElementById('famSuggestions');
+  if(!input){sugDiv.style.display='none';return;}
+  var matches=fc.filter(function(f){return f.n.toLowerCase().indexOf(input)!==-1;});
+  if(matches.length===0){sugDiv.style.display='none';return;}
+  sugDiv.innerHTML=matches.map(function(f){return '<div class="fam-suggestion" onclick="selectFam(\''+f.n.replace(/'/g,"\\'")+'\')"><strong>'+f.n+'</strong><small>'+(f.a||'')+'</small></div>';}).join('');
+  sugDiv.style.display='block';
+}
+function selectFam(nume){document.getElementById('mf').value=nume;document.getElementById('famSuggestions').style.display='none';}
+
+function viewFamilie(id){
+  var f=fc.find(function(x){return x.id===id;});if(!f)return;
+  var membri=mc.filter(function(m){return m.fi===f.id;});
+  var h='<p><strong>Adresă:</strong> '+(f.a||'—')+'</p><p><strong>Telefon:</strong> '+(f.t||'—')+'</p><hr><h4>Membri:</h4>';
+  if(membri.length>0){membri.forEach(function(m){var age=ga(m.dn);h+='<div class="membru-mini"><strong>'+m.n+' '+m.p+'</strong> — '+m.g+' ('+age+' ani)</div>';});}else{h+='<p>Niciun membru.</p>';}
+  document.getElementById('modalTitle').textContent=f.n;document.getElementById('modalBody').innerHTML=h;document.getElementById('modalView').style.display='flex';
+}
+
+function viewMembru(id){
+  var m=mc.find(function(x){return x.id===id;});if(!m)return;
+  var f=fc.find(function(x){return x.id===m.fi;});
+  var age=ga(m.dn);
+  var st={'acasă':'Acasă','plecat_țară':'Plecat în țară','plecat_străinătate':'Plecat peste hotare','mutat':'Mutat cu traiul'}[m.st]||'—';
+  var imp=ic.filter(function(x){return x.mi===m.id;}).sort(function(a,b){return b.da.localeCompare(a.da);});
+  var h='<p><strong>Nume:</strong> '+m.n+' '+m.p+'</p>';
+  h+='<p><strong>Data nașterii:</strong> '+m.dn+' ('+age+' ani)</p>';
+  h+='<p><strong>Familie:</strong> '+(f?f.n:'—')+'</p>';
+  h+='<p><strong>Rol:</strong> '+m.g+' | <strong>Ocupația:</strong> '+(m.oc||'—')+'</p>';
+  h+='<p><strong>Telefon:</strong> '+(m.tel||'—')+' | <strong>Statut:</strong> '+st+'</p>';
+  if(m.bot==='da') h+='<p>✝️ Botezat</p>';
+  if(m.cun==='da') h+='<p>💒 Cununat</p>';
+  if(m.cas==='da') h+='<p>💍 Căsătorit</p>';
+  if(m.dec==='da') h+='<p>🕯️ Decedat '+(m.dd||'')+'</p>';
+  h+='<hr><h4>🍞 Împărtășanii ('+imp.length+'):</h4>';
+  if(imp.length>0){imp.forEach(function(x){h+='<div class="imp-item"><span>'+x.da+'</span><button class="imp-del" onclick="delImp(\''+x.id+'\',\''+m.id+'\')">🗑</button></div>';});}else{h+='<p>Nicio împărtășanie.</p>';}
+  h+='<button class="btn btn-imp btn-sm" onclick="addImp(\''+m.id+'\')">➕ Adaugă împărtășanie</button>';
+  document.getElementById('modalTitle').textContent=m.n+' '+m.p;document.getElementById('modalBody').innerHTML=h;document.getElementById('modalView').style.display='flex';
+}
+
+// ИСПРАВЛЕНО: удаление и добавление причастия
+function delImp(id,mid){
+  if(!confirm('Șterge împărtășania?')) return;
+  db.collection('impartasanii').doc(id).delete().then(function(){
+    ld();
+    setTimeout(function(){viewMembru(mid);},500);
+  });
+}
+
+function addImp(mid){
+  db.collection('impartasanii').add({membruId:mid,data:new Date().toISOString().split('T')[0]}).then(function(){
+    ld();
+    setTimeout(function(){viewMembru(mid);},500);
+  });
+}
+
+function showImpHistory(mid){
+  var m=mc.find(function(x){return x.id===mid;});if(!m)return;
+  var imp=ic.filter(function(x){return x.mi===mid;}).sort(function(a,b){return b.da.localeCompare(a.da);});
+  var h='<h4>'+m.n+' '+m.p+'</h4><hr>';
+  if(imp.length>0){h+='<p>🍞 Total: <strong>'+imp.length+'</strong></p>';imp.forEach(function(x){h+='<div class="imp-item"><span>'+x.da+'</span><button class="imp-del" onclick="delImpFromList(\''+x.id+'\',\''+mid+'\')">🗑</button></div>';});}else{h+='<p>Nicio împărtășanie.</p>';}
+  h+='<button class="btn btn-imp btn-sm" onclick="addImpFromList(\''+mid+'\')">➕ Adaugă</button>';
+  document.getElementById('modalTitle').textContent='Împărtășanii';document.getElementById('modalBody').innerHTML=h;document.getElementById('modalView').style.display='flex';
+}
+function delImpFromList(id,mid){if(!confirm('Șterge?'))return;db.collection('impartasanii').doc(id).delete().then(function(){ld();showImpHistory(mid);});}
+function addImpFromList(mid){db.collection('impartasanii').add({membruId:mid,data:new Date().toISOString().split('T')[0]}).then(function(){ld();showImpHistory(mid);});}
+
+function sl(l){L=l;rff();rme();rev();rdo();rra();}
+
+// ЗАГРУЗКА ДАННЫХ
+function ld(){
+  Promise.all([db.collection('familii').get(),db.collection('membri').get(),db.collection('evenimente').get(),db.collection('donatii').get(),db.collection('impartasanii').get()]).then(function(results){
+    fc=[];results[0].forEach(function(d){fc.push({id:d.id,n:d.data().nume,a:d.data().adresa,l:d.data().localitate,t:d.data().telefon,e:d.data().email,o:d.data().obs});});
+    mc=[];results[1].forEach(function(d){mc.push({id:d.id,fi:d.data().familieId,n:d.data().nume,p:d.data().prenume,dn:d.data().dataNasterii,s:d.data().sex,g:d.data().grad,oc:d.data().oc||'',tel:d.data().tel||'',st:d.data().st||'acasă',lc:d.data().localitateCurenta,bot:d.data().bot||'nu',cun:d.data().cun||'nu',cas:d.data().cas||'nu',dec:d.data().dec||'nu',dd:d.data().dd||''});});
+    ec=[];results[2].forEach(function(d){ec.push({id:d.id,tip:d.data().tip,da:d.data().data,pers:d.data().pers||'',de:d.data().detalii});});
+    dc=[];results[3].forEach(function(d){dc.push({id:d.id,dfree:d.data().donator||'',su:d.data().suma,da:d.data().data,tip:d.data().tip});});
+    ic=[];results[4].forEach(function(d){ic.push({id:d.id,mi:d.data().membruId,da:d.data().data});});
+    // Заполняем годы в селекторе
+    var selYear=document.getElementById('selYear');
+    var currentYear=new Date().getFullYear();
+    selYear.innerHTML='';
+    for(var y=currentYear-5;y<=currentYear+1;y++){selYear.innerHTML+='<option value="'+y+'"'+(y===currentYear?' selected':'')+'>'+y+'</option>';}
+    ra();
+  }).catch(function(e){alert('Eroare: '+e.message);});
+}
+
+function dl(){if(document.getElementById('lgi').value.trim()==='admin'&&document.getElementById('lgp').value.trim()==='1234'){document.getElementById('ls').classList.remove('active');document.getElementById('ma').classList.add('active');ld();}else document.getElementById('le').style.display='block';}
+function dlo(){document.getElementById('ma').classList.remove('active');document.getElementById('ls').classList.add('active');}
+
+function st(tab){document.querySelectorAll('.tab-content').forEach(function(t){t.style.display='none';});document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active');});var el=document.getElementById('t'+tab[0]);if(el)el.style.display='block';var tabs=['home','familii','membri','evenimente','donatii','rapoarte'];var nav=document.querySelectorAll('.nav-btn');var idx=tabs.indexOf(tab);if(nav[idx])nav[idx].classList.add('active');if(tab==='home')rh();else if(tab==='familii')rff();else if(tab==='membri')rme();else if(tab==='evenimente')rev();else if(tab==='donatii')rdo();else if(tab==='rapoarte')rra();}
+function ra(){rh();rff();rme();rev();rdo();rra();}
+
+function rh(){
+  document.getElementById('sf').textContent=fc.length;document.getElementById('sm').textContent=mc.length;
+  document.getElementById('sb').textContent=mc.filter(function(m){return m.bot==='da';}).length;
+  document.getElementById('sc').textContent=mc.filter(function(m){return m.cun==='da';}).length;
+  document.getElementById('sbr').textContent=mc.filter(function(m){return m.cas==='da';}).length;
+  document.getElementById('sdec').textContent=mc.filter(function(m){return m.dec==='da';}).length;
+  document.getElementById('simp').textContent=ic.length;
+  var today=new Date();today.setHours(0,0,0,0);var weekLater=new Date(today);weekLater.setDate(weekLater.getDate()+7);
+  var bdays=[];mc.forEach(function(m){if(!m.dn||m.dec==='da')return;var parts=m.dn.split('-');if(parts.length<3)return;var bd=new Date(today.getFullYear(),parseInt(parts[1])-1,parseInt(parts[2]));if(bd<today)bd.setFullYear(today.getFullYear()+1);if(bd>=today&&bd<=weekLater)bdays.push({n:m.n,p:m.p,bd:bd,age:bd.getFullYear()-parseInt(parts[0])});});
+  bdays.sort(function(a,b){return a.bd-b.bd;});
+  var bb=document.getElementById('birthdayBlock'),bl=document.getElementById('bdayList');
+  if(bdays.length>0){bb.style.display='block';bl.innerHTML=bdays.map(function(m){var diff=Math.ceil((m.bd-today)/86400000);var cls=diff===0?'bday-today':'bday-soon';var label=diff===0?'🎂 Astăzi!':(diff===1?'📅 Mâine':'📅 în '+diff+' zile');return '<div class="bday-card '+cls+'"><strong>'+m.n+' '+m.p+'</strong> — '+label+' ('+m.age+' ani)</div>';}).join('');}else{bb.style.display='none';}
+}
+
+function rff(){var q=document.getElementById('searchFamilii').value.toLowerCase().trim();var filtered=fc.filter(function(f){return !q||f.n.toLowerCase().indexOf(q)!==-1;});document.getElementById('lf').innerHTML=filtered.length?filtered.map(function(f){var cnt=mc.filter(function(m){return m.fi===f.id;}).length;return '<div class="card"><strong>'+f.n+'</strong> ('+cnt+' pers.)<br><small>'+(f.a||'')+' | '+f.t+'</small><div><button class="btn-v" onclick="viewFamilie(\''+f.id+'\')">👁️</button> <button class="btn-e" onclick="ef(\''+f.id+'\')">✏️</button> <button class="btn-d" onclick="df(\''+f.id+'\')">🗑</button></div></div>';}).join(''):'<p>Nicio familie.</p>';}
+function saf(){document.getElementById('fi').value='';['fn','fa','fl','fp','fe','fo'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('aff').style.display='block';}
+function ef(id){var f=fc.find(function(x){return x.id===id;});if(!f)return;document.getElementById('fi').value=f.id;document.getElementById('fn').value=f.n||'';document.getElementById('fa').value=f.a||'';document.getElementById('fl').value=f.l||'';document.getElementById('fp').value=f.t||'';document.getElementById('fe').value=f.e||'';document.getElementById('fo').value=f.o||'';document.getElementById('aff').style.display='block';}
+function svf(){var data={nume:document.getElementById('fn').value,adresa:document.getElementById('fa').value,localitate:document.getElementById('fl').value,telefon:document.getElementById('fp').value,email:document.getElementById('fe').value,obs:document.getElementById('fo').value};var id=document.getElementById('fi').value;(id?db.collection('familii').doc(id).update(data):db.collection('familii').add(data)).then(function(){document.getElementById('aff').style.display='none';ld();});}
+function df(id){if(!confirm('Șterge?'))return;Promise.all([db.collection('familii').doc(id).delete()].concat(mc.filter(function(m){return m.fi===id;}).map(function(m){return db.collection('membri').doc(m.id).delete();}))).then(function(){ld();});}
+
+function rme(){var q=document.getElementById('searchMembri').value.toLowerCase().trim();var filtered=mc.filter(function(m){if(!q)return true;var f=fc.find(function(x){return x.id===m.fi;});return (m.n+' '+m.p).toLowerCase().indexOf(q)!==-1||(f?f.n:'').toLowerCase().indexOf(q)!==-1;});var stLabels={acasă:'Acasă',plecat_țară:'Plecat în țară',plecat_străinătate:'Plecat peste hotare',mutat:'Mutat cu traiul'};document.getElementById('lm').innerHTML=filtered.length?filtered.map(function(m){var f=fc.find(function(x){return x.id===m.fi;});var icons='';if(m.bot==='da')icons+=' ✝️';if(m.cun==='da')icons+=' 💒';if(m.cas==='da')icons+=' 💍';if(m.dec==='da')icons+=' 🕯️';var impCount=ic.filter(function(x){return x.mi===m.id;}).length;return '<div class="card"><strong>'+m.n+' '+m.p+'</strong> ('+ga(m.dn)+' ani)<span class="icons">'+icons+'</span><br>'+ (f?f.n:'—') +' | '+m.g+' | '+stLabels[m.st]+(m.tel?' | 📞 '+m.tel:'')+(impCount>0?' | 🍞 x'+impCount:'')+'<div><button class="btn-v" onclick="viewMembru(\''+m.id+'\')">👁️</button> <button class="btn-imp" onclick="showImpHistory(\''+m.id+'\')">🍞</button> <button class="btn-e" onclick="em(\''+m.id+'\')">✏️</button> <button class="btn-d" onclick="dm(\''+m.id+'\')">🗑</button></div></div>';}).join(''):'<p>Niciun membru.</p>';}
+function sam(){document.getElementById('mi').value='';document.getElementById('mf').value='';['mn','mp','moc','mtel','mlc'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('md').value='';document.getElementById('mbot').value='nu';document.getElementById('mcun').value='nu';document.getElementById('mcas').value='nu';document.getElementById('mdec').value='nu';document.getElementById('mimp').value='';document.getElementById('mdd').value='';document.getElementById('ddd').style.display='none';selStatus='acasă';document.querySelectorAll('#statusGroup .status-opt').forEach(function(e,i){e.classList.toggle('selected',i===0);});document.getElementById('famSuggestions').style.display='none';document.getElementById('afm').style.display='block';}
+function em(id){var m=mc.find(function(x){return x.id===id;});if(!m)return;document.getElementById('mi').value=m.id;var fam=fc.find(function(x){return x.id===m.fi;});document.getElementById('mf').value=fam?fam.n:'';document.getElementById('mn').value=m.n||'';document.getElementById('mp').value=m.p||'';document.getElementById('md').value=m.dn||'';document.getElementById('ms').value=m.s||'M';document.getElementById('mg').value=m.g||'soț';document.getElementById('moc').value=m.oc||'';document.getElementById('mtel').value=m.tel||'';document.getElementById('mlc').value=m.lc||'';document.getElementById('mbot').value=m.bot||'nu';document.getElementById('mcun').value=m.cun||'nu';document.getElementById('mcas').value=m.cas||'nu';document.getElementById('mdec').value=m.dec||'nu';document.getElementById('mimp').value='';document.getElementById('mdd').value=m.dd||'';document.getElementById('ddd').style.display=m.dec==='da'?'block':'none';selStatus=m.st||'acasă';var vi={'acasă':0,'plecat_țară':1,'plecat_străinătate':2,'mutat':3}[selStatus];document.querySelectorAll('#statusGroup .status-opt').forEach(function(e,i){e.classList.toggle('selected',i===vi);});document.getElementById('afm').style.display='block';}
+
+function svm(){
+  var numeFamilie=document.getElementById('mf').value.trim();
+  var famExista=fc.filter(function(f){return f.n.toLowerCase().indexOf(numeFamilie.toLowerCase())!==-1;});
+  var saveData=function(familieId){
+    var data={familieId:familieId,nume:document.getElementById('mn').value,prenume:document.getElementById('mp').value,dataNasterii:document.getElementById('md').value,sex:document.getElementById('ms').value,grad:document.getElementById('mg').value,oc:document.getElementById('moc').value,tel:document.getElementById('mtel').value,st:selStatus,localitateCurenta:document.getElementById('mlc').value,bot:document.getElementById('mbot').value,cun:document.getElementById('mcun').value,cas:document.getElementById('mcas').value,dec:document.getElementById('mdec').value,dd:document.getElementById('mdd').value};
+    var id=document.getElementById('mi').value;
+    var p=id?db.collection('membri').doc(id).update(data):db.collection('membri').add(data);
+    p.then(function(docRef){var impDate=document.getElementById('mimp').value;if(impDate){var mid=id||docRef.id;db.collection('impartasanii').add({membruId:mid,data:impDate});}document.getElementById('afm').style.display='none';ld();});
+  };
+  if(famExista.length===1){saveData(famExista[0].id);}
+  else if(famExista.length>1){var msg='Mai multe familii:\n\n';famExista.forEach(function(f,i){msg+=(i+1)+'. '+f.n+' ('+(f.a||'fără adresă')+')\n';});msg+='\nAlegeți numărul:';var choice=prompt(msg);var idx=parseInt(choice)-1;if(idx>=0&&idx<famExista.length){saveData(famExista[idx].id);}else{alert('Număr invalid.');}}
+  else if(numeFamilie!==''){db.collection('familii').add({nume:numeFamilie,adresa:'',localitate:'',telefon:'',email:'',obs:''}).then(function(ref){saveData(ref.id);});}
+  else{saveData('');}
+}
+function dm(id){if(!confirm('Șterge?'))return;Promise.all([db.collection('membri').doc(id).delete()].concat(ic.filter(function(x){return x.mi===id;}).map(function(x){return db.collection('impartasanii').doc(x.id).delete();}))).then(function(){ld();});}
+
+function rev(){document.getElementById('le').innerHTML=ec.length?ec.map(function(e){return '<div class="card"><strong>'+e.tip+'</strong> — '+e.da+'<br>'+e.pers+'<br><small>'+(e.de||'')+'</small><div><button class="btn-e" onclick="ee(\''+e.id+'\')">✏️</button> <button class="btn-d" onclick="de(\''+e.id+'\')">🗑</button></div></div>';}).join(''):'<p>Niciun eveniment.</p>';}
+function sae(){document.getElementById('ei').value='';document.getElementById('ed').value=new Date().toISOString().split('T')[0];document.getElementById('ede').value='';document.getElementById('epers').value='';document.getElementById('afe').style.display='block';}
+function ee(id){var e=ec.find(function(x){return x.id===id;});if(!e)return;document.getElementById('ei').value=e.id;document.getElementById('etip').value=e.tip||'Botez';document.getElementById('ed').value=e.da||'';document.getElementById('ede').value=e.de||'';document.getElementById('epers').value=e.pers||'';document.getElementById('afe').style.display='block';}
+function sve(){var data={tip:document.getElementById('etip').value,data:document.getElementById('ed').value,detalii:document.getElementById('ede').value,pers:document.getElementById('epers').value};var id=document.getElementById('ei').value;(id?db.collection('evenimente').doc(id).update(data):db.collection('evenimente').add(data)).then(function(){document.getElementById('afe').style.display='none';ld();});}
+function de(id){if(!confirm('Șterge?'))return;db.collection('evenimente').doc(id).delete().then(function(){ld();});}
+
+function rdo(){document.getElementById('ld').innerHTML=dc.length?dc.map(function(d){return '<div class="card"><strong>'+d.su+' lei</strong> ('+d.tip+') — '+d.da+'<br>'+d.dfree+'<div><button class="btn-e" onclick="edon(\''+d.id+'\')">✏️</button> <button class="btn-d" onclick="ddon(\''+d.id+'\')">🗑</button></div></div>';}).join(''):'<p>Nicio donație.</p>';}
+function sad(){document.getElementById('di').value='';document.getElementById('df').value='';document.getElementById('ds').value='';document.getElementById('dd').value=new Date().toISOString().split('T')[0];document.getElementById('afd').style.display='block';}
+function edon(id){var d=dc.find(function(x){return x.id===id;});if(!d)return;document.getElementById('di').value=d.id;document.getElementById('df').value=d.dfree||'';document.getElementById('ds').value=d.su||'';document.getElementById('dd').value=d.da||'';document.getElementById('dtip').value=d.tip||'bani';document.getElementById('afd').style.display='block';}
+function svd(){var data={donator:document.getElementById('df').value,suma:parseFloat(document.getElementById('ds').value)||0,data:document.getElementById('dd').value,tip:document.getElementById('dtip').value};var id=document.getElementById('di').value;(id?db.collection('donatii').doc(id).update(data):db.collection('donatii').add(data)).then(function(){document.getElementById('afd').style.display='none';ld();});}
+function ddon(id){if(!confirm('Șterge?'))return;db.collection('donatii').doc(id).delete().then(function(){ld();});}
+
+// ОТЧЁТ ПО МЕСЯЦУ
+function showMonthReport(){
+  var m=parseInt(document.getElementById('selMonth').value);
+  var y=parseInt(document.getElementById('selYear').value);
+  var luni=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+  document.getElementById('monthReportTitle').textContent='Raport: '+luni[m]+' '+y;
+  
+  // События за месяц
+  var evMonth=ec.filter(function(e){var d=e.da.split('-');return parseInt(d[0])===y&&parseInt(d[1])-1===m;});
+  document.getElementById('mrEv').textContent=evMonth.length;
+  document.getElementById('mrEvList').innerHTML=evMonth.length?evMonth.map(function(e){return '<div class="membru-mini"><strong>'+e.tip+'</strong> — '+e.da+' | '+e.pers+'</div>';}).join(''):'<p>Niciun eveniment.</p>';
+  
+  // Причастия за месяц
+  var impMonth=ic.filter(function(x){var d=x.da.split('-');return parseInt(d[0])===y&&parseInt(d[1])-1===m;});
+  document.getElementById('mrImp').textContent=impMonth.length;
+  document.getElementById('mrImpList').innerHTML=impMonth.length?impMonth.map(function(x){var mem=mc.find(function(mem){return mem.id===x.mi;});return '<div class="membru-mini">🍞 '+(mem?mem.n+' '+mem.p:'—')+' — '+x.da+'</div>';}).join(''):'<p>Nicio împărtășanie.</p>';
+  
+  // Пожертвования за месяц
+  var donMonth=dc.filter(function(d){var da=d.da.split('-');return parseInt(da[0])===y&&parseInt(da[1])-1===m;});
+  var donSum=donMonth.reduce(function(s,d){return s+(d.su||0);},0);
+  document.getElementById('mrDon').textContent=donSum.toFixed(2);
+  document.getElementById('mrDonList').innerHTML=donMonth.length?donMonth.map(function(d){return '<div class="membru-mini">💰 '+d.su+' lei — '+d.da+' | '+d.dfree+'</div>';}).join(''):'<p>Nicio donație.</p>';
+  
+  document.getElementById('monthReportCard').style.display='block';
+}
+
+function rra(){
+  var cats={'0–6':0,'7–10':0,'11–14':0,'15–17':0,'18–34':0,'35–64':0,'65+':0};
+  mc.forEach(function(m){var a=ga(m.dn);var c=a<=6?'0–6':a<=10?'7–10':a<=14?'11–14':a<=17?'15–17':a<=34?'18–34':a<=64?'35–64':'65+';if(cats[c]!==undefined)cats[c]++;});
+  document.getElementById('rv').innerHTML=Object.entries(cats).map(function(e){return '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>'+e[0]+' ani</span><strong>'+e[1]+'</strong></div>';}).join('');
+
+  var luni=['Ian','Feb','Mar','Apr','Mai','Iun','Iul','Aug','Sep','Oct','Noi','Dec'];
+  var evLuni=Array(12).fill(0);ec.forEach(function(e){var m=parseInt(e.da.split('-')[1])-1;if(m>=0&&m<12)evLuni[m]++;});
+  document.getElementById('revLuni').innerHTML='<table class="report-table">'+luni.map(function(l,i){return '<tr><td>'+l+'</td><td><strong>'+evLuni[i]+'</strong></td></tr>';}).join('')+'</table>';
+
+  var impLuni=Array(12).fill(0);ic.forEach(function(x){var m=parseInt(x.da.split('-')[1])-1;if(m>=0&&m<12)impLuni[m]++;});
+  document.getElementById('rimpLuni').innerHTML='<table class="report-table">'+luni.map(function(l,i){return '<tr><td>'+l+'</td><td><strong>'+impLuni[i]+'</strong></td></tr>';}).join('')+'</table>';
+
+  var donLuni=Array(12).fill(0);dc.forEach(function(d){var m=parseInt(d.da.split('-')[1])-1;if(m>=0&&m<12)donLuni[m]+=d.su||0;});
+  document.getElementById('rdonLuni').innerHTML='<table class="report-table">'+luni.map(function(l,i){return '<tr><td>'+l+'</td><td><strong>'+donLuni[i].toFixed(0)+' lei</strong></td></tr>';}).join('')+'</table>';
+
+  var stCount={acasă:0,plecat_țară:0,plecat_străinătate:0,mutat:0};
+  mc.forEach(function(m){if(stCount[m.st]!==undefined)stCount[m.st]++;});
+  var stLabels={acasă:'Acasă',plecat_țară:'Plecat în țară',plecat_străinătate:'Plecat peste hotare',mutat:'Mutat cu traiul'};
+  document.getElementById('rstatus').innerHTML=Object.entries(stCount).map(function(e){return '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>'+stLabels[e[0]]+'</span><strong>'+e[1]+'</strong></div>';}).join('');
+
+  var famCopii={};mc.forEach(function(m){if(m.g==='fiu'||m.g==='fiică'){famCopii[m.fi]=(famCopii[m.fi]||0)+1;}});
+  var famMari=fc.filter(function(f){return (famCopii[f.id]||0)>=3;});
+  document.getElementById('rfamMari').innerHTML=famMari.length?famMari.map(function(f){return '<div style="display:flex;justify-content:space-between;padding:4px 0"><span>'+f.n+'</span><strong>'+(famCopii[f.id]||0)+' copii</strong></div>';}).join(''):'<p>Nicio familie cu 3+ copii.</p>';
+
+  document.getElementById('rpb').textContent=mc.filter(function(m){return m.bot==='da';}).length;
+  document.getElementById('rpc').textContent=mc.filter(function(m){return m.cun==='da';}).length;
+  document.getElementById('rcas').textContent=mc.filter(function(m){return m.cas==='da';}).length;
+  document.getElementById('rdec').textContent=mc.filter(function(m){return m.dec==='da';}).length;
+  document.getElementById('rac').textContent=mc.filter(function(m){return m.st==='acasă'&&m.dec!=='da';}).length;
+  document.getElementById('raw').textContent=mc.filter(function(m){return m.st!=='acasă'&&m.dec!=='da';}).length;
+  document.getElementById('rdt').textContent=dc.reduce(function(s,d){return s+(d.su||0);},0).toFixed(2)+' lei';
+}
+
+sl('ro');
+</script></body></html>
